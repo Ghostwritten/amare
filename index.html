@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e27">
+<title>AMARE · To love, in every universe.</title>
+<meta name="description" content="AMARE — 在亿万颗星里，我只想找到你。">
+<style>
+/* ============================================================
+   AMARE — 单文件爱情告白网站
+   字体：零依赖，使用系统衬线栈（若需 Noto Serif SC 网络字体，
+   可自行添加 <link>，此处保持离线可用）
+   ============================================================ */
+:root{
+  --midnight:#0a0e27;
+  --rose:#e8b4b8;
+  --rose-deep:#d49ba1;
+  --violet:#9d6bff;
+  --violet-soft:rgba(157,107,255,.35);
+  --ink:#f5eef0;
+  --ink-dim:rgba(245,238,240,.62);
+  --glass:rgba(255,255,255,.055);
+  --glass-line:rgba(232,180,184,.22);
+  --ease-out:cubic-bezier(.22,1,.36,1);     /* expo-out 入场 */
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);/* 轻微回弹 强调 */
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,SimSun,Georgia,serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+html,body{background:var(--midnight);color:var(--ink);overflow-x:hidden}
+body{
+  font-family:var(--serif);
+  background:
+    radial-gradient(1200px 800px at 80% -10%, rgba(157,107,255,.10), transparent 60%),
+    radial-gradient(1000px 700px at 10% 110%, rgba(232,180,184,.08), transparent 60%),
+    var(--midnight);
+  min-height:100svh;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--rose);color:var(--midnight)}
+
+/* ---------- 画布层级 ---------- */
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+#fx{position:fixed;inset:0;z-index:60;pointer-events:none}
+
+/* ---------- 流光渐变文字 ---------- */
+.shimmer{
+  background:linear-gradient(110deg,var(--rose) 10%,#fff 28%,var(--violet) 48%,var(--rose) 70%,#ffd9c9 90%);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  animation:shimmer 6s linear infinite;
+}
+@keyframes shimmer{to{background-position:-220% 0}}
+
+/* ---------- 玻璃拟态 ---------- */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--glass-line);
+  border-radius:18px;
+  backdrop-filter:blur(14px) saturate(1.2);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);
+  box-shadow:0 8px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+}
+
+/* ---------- 加载幕 ---------- */
+#loader{
+  position:fixed;inset:0;z-index:200;background:var(--midnight);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity 1.2s var(--ease-out);
+}
+#loader.done{opacity:0;pointer-events:none}
+#loader .skip{
+  position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);
+  font-size:12px;letter-spacing:.4em;color:var(--ink-dim);
+  border:none;background:none;cursor:pointer;font-family:inherit;
+  opacity:.55;transition:opacity .3s;
+}
+#loader .skip:hover{opacity:1}
+#loader .static-title{font-size:clamp(48px,12vw,120px);letter-spacing:.18em;display:none}
+
+/* ---------- 顶栏 ---------- */
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:90;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:calc(14px + env(safe-area-inset-top)) 22px 14px;
+  opacity:0;transform:translateY(-12px);
+  transition:opacity 1s var(--ease-out) .2s,transform 1s var(--ease-out) .2s;
+  pointer-events:none;
+}
+#topbar.show{opacity:1;transform:none;pointer-events:auto}
+#brand{font-size:18px;letter-spacing:.5em;text-indent:.5em;color:var(--rose);cursor:default;user-select:none}
+#bgm-toggle{
+  width:42px;height:42px;border-radius:50%;
+  border:1px solid var(--glass-line);background:var(--glass);
+  color:var(--rose);font-size:17px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .5s var(--ease-spring),box-shadow .4s,color .4s;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+#bgm-toggle:hover{transform:scale(1.12)}
+#bgm-toggle.on{color:#fff;box-shadow:0 0 18px var(--violet-soft),0 0 6px rgba(232,180,184,.5)}
+#bgm-toggle .bars{display:none;gap:2px;align-items:flex-end;height:14px}
+#bgm-toggle.on .bars{display:flex}
+#bgm-toggle.on .note{display:none}
+#bgm-toggle .bars i{width:3px;background:currentColor;border-radius:2px;animation:eq 1s ease-in-out infinite}
+#bgm-toggle .bars i:nth-child(2){animation-delay:.2s}
+#bgm-toggle .bars i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+
+/* ---------- 分幕通用 ---------- */
+.scene{
+  position:relative;z-index:10;
+  min-height:100svh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:14vh 6vw;
+}
+.rv{opacity:0;transform:translateY(34px)}
+.scene.active .rv{
+  opacity:1;transform:none;
+  transition:opacity 1.1s var(--ease-out),transform 1.1s var(--ease-out);
+  /* 错峰延迟由 JS 按 80ms stagger 注入 */
+}
+.scene-label{
+  font-size:12px;letter-spacing:.6em;text-indent:.6em;
+  color:var(--ink-dim);margin-bottom:28px;user-select:none;
+}
+.scroll-hint{
+  position:absolute;bottom:4.5vh;left:50%;transform:translateX(-50%);
+  color:var(--ink-dim);font-size:11px;letter-spacing:.35em;text-indent:.35em;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.scroll-hint::after{
+  content:"";width:1px;height:34px;
+  background:linear-gradient(to bottom,var(--rose),transparent);
+  animation:drip 2.2s var(--ease-out) infinite;
+}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---------- 第一幕 · 启明 ---------- */
+#s1 .first-star{
+  width:6px;height:6px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 0 rgba(255,255,255,0);
+  opacity:0;margin-bottom:7vh;
+}
+#s1.active .first-star{animation:ignite 2.6s var(--ease-out) forwards}
+@keyframes ignite{
+  0%{opacity:0;transform:scale(.2)}
+  55%{opacity:1;transform:scale(1.6);box-shadow:0 0 26px 8px rgba(255,255,255,.85),0 0 90px 30px var(--violet-soft)}
+  100%{opacity:1;transform:scale(1);box-shadow:0 0 18px 5px rgba(255,255,255,.7),0 0 70px 22px var(--violet-soft)}
+}
+#typeline{
+  font-size:clamp(22px,4.4vw,40px);
+  letter-spacing:.14em;min-height:1.8em;text-align:center;
+  text-shadow:0 0 30px rgba(232,180,184,.35);
+}
+.caret{
+  display:inline-block;width:2px;height:1em;background:var(--rose);
+  vertical-align:-0.12em;margin-left:4px;
+  animation:caret 1s steps(1) infinite;
+}
+@keyframes caret{50%{opacity:0}}
+#s1 .slogan{margin-top:26px;font-size:13px;letter-spacing:.42em;text-indent:.42em;color:var(--ink-dim);font-style:italic}
+
+/* ---------- 第二幕 · 时光轴 ---------- */
+#s2{align-items:stretch}
+#s2 .scene-head{text-align:center}
+#timeline{position:relative;max-width:980px;margin:6vh auto 0;width:100%}
+#orbit-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#orbit-svg path{
+  fill:none;stroke:url(#orbitGrad);stroke-width:1.2;
+  stroke-dasharray:6 7;opacity:0;transition:opacity 1.4s var(--ease-out) .5s;
+}
+#s2.active #orbit-svg path{opacity:.5}
+#orbit-svg path.lit{stroke-dasharray:none;opacity:1;filter:drop-shadow(0 0 6px var(--violet))}
+.mem{
+  position:relative;width:min(420px,86%);
+  padding:22px 26px;margin:34px 0;
+  transform-style:preserve-3d;will-change:transform;
+  transition:box-shadow .5s var(--ease-out);
+  cursor:default;
+}
+.mem:nth-child(odd){margin-right:auto}
+.mem:nth-child(even){margin-left:auto}
+.mem:hover{box-shadow:0 14px 50px rgba(0,0,0,.5),0 0 30px var(--violet-soft),inset 0 1px 0 rgba(255,255,255,.1)}
+.mem .date{font-size:12px;letter-spacing:.3em;color:var(--rose);margin-bottom:6px}
+.mem h3{font-size:19px;letter-spacing:.12em;margin-bottom:8px;font-weight:600}
+.mem p{font-size:14px;color:var(--ink-dim)}
+.mem .node-star{
+  position:absolute;top:50%;width:10px;height:10px;border-radius:50%;
+  background:#fff;transform:translateY(-50%);
+  box-shadow:0 0 10px 2px rgba(255,255,255,.8),0 0 24px 6px var(--violet-soft);
+  transition:box-shadow .4s,transform .4s var(--ease-spring);
+}
+.mem:nth-child(odd) .node-star{right:-34px}
+.mem:nth-child(even) .node-star{left:-34px}
+.mem:hover .node-star{transform:translateY(-50%) scale(1.5);box-shadow:0 0 14px 4px #fff,0 0 40px 12px var(--violet)}
+/* 星座密码 · 五颗特别亮的星 */
+.code-star{
+  position:absolute;width:26px;height:26px;border:none;background:none;cursor:pointer;z-index:5;
+  display:flex;align-items:center;justify-content:center;
+}
+.code-star i{
+  width:7px;height:7px;border-radius:50%;background:#fff;display:block;
+  box-shadow:0 0 8px 3px rgba(255,255,255,.9),0 0 22px 8px rgba(232,180,184,.55);
+  animation:codePulse 2.6s ease-in-out infinite;
+  transition:transform .5s var(--ease-spring),box-shadow .5s;
+}
+@keyframes codePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.45)}}
+.code-star.hit i{
+  animation:none;transform:scale(1.9);
+  background:var(--rose);
+  box-shadow:0 0 14px 5px var(--rose),0 0 44px 16px var(--violet-soft);
+}
+.code-star.deny i{animation:denyShake .5s var(--ease-out)}
+@keyframes denyShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ---------- 第三幕 · 心动信 ---------- */
+#letter-card{
+  max-width:640px;width:100%;padding:clamp(26px,5vw,52px);
+  font-size:clamp(15px,2.1vw,18px);
+}
+#letter-card .salute{font-size:clamp(18px,2.6vw,22px);color:var(--rose);letter-spacing:.2em;margin-bottom:1.2em}
+#letter-card p{min-height:1.7em;margin-bottom:1.1em;color:var(--ink);opacity:.92;white-space:pre-wrap}
+#letter-card .sign{text-align:right;color:var(--ink-dim);font-style:italic;margin-top:1.6em;opacity:0;transition:opacity 1.4s var(--ease-out)}
+#letter-card .sign.show{opacity:1}
+
+/* ---------- 第四幕 · 终极一问 ---------- */
+#s4 h2{font-size:clamp(34px,7vw,64px);letter-spacing:.18em;margin-bottom:8px}
+#s4 .sub{color:var(--ink-dim);letter-spacing:.3em;font-size:14px;margin-bottom:7vh}
+#choices{position:relative;display:flex;gap:34px;flex-wrap:wrap;justify-content:center;min-height:120px;align-items:center}
+.btn{
+  font-family:inherit;font-size:18px;letter-spacing:.18em;
+  padding:16px 42px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--glass-line);
+  transition:transform .55s var(--ease-spring),box-shadow .5s,background .5s,color .5s;
+  will-change:transform;
+}
+#btn-yes{
+  background:linear-gradient(120deg,var(--rose),#f3d1c0);
+  color:#3a2030;border:none;font-weight:700;
+  box-shadow:0 6px 30px rgba(232,180,184,.4);
+}
+#btn-yes:hover{transform:scale(1.1) translateY(-3px);box-shadow:0 10px 44px rgba(232,180,184,.65),0 0 60px var(--violet-soft)}
+#btn-no{background:var(--glass);color:var(--ink-dim);position:relative}
+#btn-no.surrender{
+  background:linear-gradient(120deg,var(--violet),var(--rose));
+  color:#fff;border:none;
+  box-shadow:0 0 36px var(--violet-soft);
+}
+
+/* ---------- 第五幕 · 绽放 ---------- */
+#s5{min-height:110svh}
+#s5 .finale-stage{position:relative;width:100%;height:58svh}
+#initials{
+  position:absolute;top:2%;left:50%;transform:translate(-50%,-16px);
+  font-size:clamp(26px,5vw,44px);letter-spacing:.3em;text-indent:.3em;
+  opacity:0;transition:opacity 1.6s var(--ease-out),transform 1.6s var(--ease-out);
+  text-shadow:0 0 36px rgba(232,180,184,.5);white-space:nowrap;
+}
+#initials.show{opacity:1;transform:translate(-50%,0)}
+#s5 .finale-cap{margin-top:2vh;color:var(--ink-dim);font-size:14px;letter-spacing:.3em;text-align:center}
+#footer-hint{
+  position:relative;z-index:10;text-align:center;
+  padding:0 0 calc(26px + env(safe-area-inset-bottom));
+}
+#morse-hint{
+  font-size:10px;letter-spacing:.5em;text-indent:.5em;color:rgba(245,238,240,.28);
+  background:none;border:none;cursor:pointer;font-family:inherit;
+  transition:color .6s;
+}
+#morse-hint:hover{color:var(--rose)}
+
+/* ---------- 彩蛋进度 · 角落五星 ---------- */
+#egg-progress{
+  position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:80;
+  display:flex;gap:9px;opacity:.85;
+}
+#egg-progress span{
+  width:9px;height:9px;border-radius:50%;
+  background:rgba(245,238,240,.14);
+  border:1px solid rgba(245,238,240,.18);
+  transition:all .8s var(--ease-spring);
+}
+#egg-progress span.lit{
+  background:var(--rose);border-color:transparent;
+  box-shadow:0 0 8px 2px rgba(232,180,184,.8),0 0 20px 6px var(--violet-soft);
+  transform:scale(1.25);
+}
+
+/* ---------- 玫瑰计数 ---------- */
+#rose-count{
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:80;
+  font-size:12px;letter-spacing:.2em;color:var(--rose);
+  padding:7px 14px;border-radius:999px;
+  opacity:0;transform:translateY(10px);
+  transition:opacity .8s var(--ease-out),transform .8s var(--ease-out);
+  pointer-events:none;
+}
+#rose-count.show{opacity:1;transform:none}
+
+/* ---------- 通用浮层（隐藏语音卡 / 纪念日横幅 / toast） ---------- */
+.overlay{
+  position:fixed;inset:0;z-index:120;
+  display:flex;align-items:center;justify-content:center;padding:6vw;
+  background:rgba(6,8,22,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .7s var(--ease-out);
+}
+.overlay.show{opacity:1;pointer-events:auto}
+.overlay .panel{
+  max-width:480px;width:100%;padding:36px 32px;text-align:center;
+  transform:translateY(26px) scale(.96);transition:transform .7s var(--ease-spring);
+}
+.overlay.show .panel{transform:none}
+.panel h3{font-size:20px;letter-spacing:.22em;color:var(--rose);margin-bottom:16px}
+.panel .body{font-size:16px;line-height:2;margin-bottom:20px}
+.panel .close-btn{
+  font-family:inherit;font-size:13px;letter-spacing:.3em;
+  background:none;border:1px solid var(--glass-line);color:var(--ink-dim);
+  border-radius:999px;padding:10px 28px;cursor:pointer;transition:all .4s;
+}
+.panel .close-btn:hover{color:var(--ink);border-color:var(--rose);box-shadow:0 0 18px var(--violet-soft)}
+/* 假声波（隐藏语音卡） */
+.wave{display:flex;gap:4px;justify-content:center;align-items:center;height:36px;margin:18px 0 6px}
+.wave i{width:3px;border-radius:2px;background:linear-gradient(to top,var(--violet),var(--rose));animation:wv 1.2s ease-in-out infinite}
+@keyframes wv{0%,100%{height:6px}50%{height:32px}}
+
+#banner{
+  position:fixed;top:calc(76px + env(safe-area-inset-top));left:50%;z-index:110;
+  transform:translate(-50%,-30px);opacity:0;
+  padding:14px 30px;text-align:center;letter-spacing:.12em;font-size:15px;
+  transition:opacity 1s var(--ease-out),transform 1s var(--ease-spring);
+  pointer-events:none;max-width:86vw;
+}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner .b-title{color:var(--rose);font-size:13px;letter-spacing:.4em;margin-bottom:4px}
+
+#toast{
+  position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:50%;z-index:130;
+  transform:translate(-50%,16px);opacity:0;
+  padding:10px 24px;font-size:13px;letter-spacing:.15em;color:var(--ink);
+  transition:opacity .6s var(--ease-out),transform .6s var(--ease-spring);
+  pointer-events:none;white-space:nowrap;max-width:92vw;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 终极彩蛋 · 星空明信片 ---------- */
+#postcard-overlay{z-index:150}
+.pc-wrap{perspective:1400px;width:min(440px,88vw)}
+.pc-card{
+  position:relative;width:100%;aspect-ratio:3/4.1;cursor:pointer;
+  transform-style:preserve-3d;transition:transform 1.1s var(--ease-spring);
+}
+.pc-card.flipped{transform:rotateY(180deg)}
+.pc-face{
+  position:absolute;inset:0;border-radius:22px;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:34px 30px;text-align:center;
+  border:1px solid var(--glass-line);
+  box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 60px var(--violet-soft);
+}
+.pc-front{
+  background:
+    radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),
+    radial-gradient(1px 1px at 70% 20%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 80% 70%,#fff,transparent),
+    radial-gradient(1px 1px at 35% 80%,#fff,transparent),
+    radial-gradient(2px 2px at 55% 45%,rgba(255,255,255,.9),transparent),
+    radial-gradient(1px 1px at 10% 60%,#fff,transparent),
+    linear-gradient(160deg,#101536,#0a0e27 55%,#1a1030);
+}
+.pc-front .pc-title{font-size:44px;letter-spacing:.4em;text-indent:.4em;margin:10px 0}
+.pc-front .pc-sub{font-size:12px;letter-spacing:.3em;color:var(--ink-dim);font-style:italic}
+.pc-front .pc-flip-tip{position:absolute;bottom:18px;font-size:11px;letter-spacing:.3em;color:rgba(245,238,240,.4)}
+.pc-back{
+  transform:rotateY(180deg);
+  background:linear-gradient(160deg,#141022,#0c0f2b);
+  justify-content:flex-start;gap:14px;
+}
+.pc-back h4{font-size:16px;letter-spacing:.3em;color:var(--rose);margin-top:6px}
+.pc-back .pc-letter{font-size:14px;line-height:2.1;color:var(--ink);opacity:.9;text-align:left;white-space:pre-wrap;overflow:auto}
+.pc-back .pc-stamp{
+  margin-top:auto;font-size:11px;letter-spacing:.25em;color:var(--ink-dim);
+  display:flex;flex-direction:column;gap:6px;align-items:center;
+}
+.pc-back .pc-stars{letter-spacing:.4em;color:var(--rose);font-size:13px}
+.pc-actions{display:flex;gap:14px;justify-content:center;margin-top:22px}
+
+/* ---------- 降级 ---------- */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.2s !important}
+  .rv{opacity:1;transform:none}
+  #loader .static-title{display:block}
+  .scroll-hint::after{display:none}
+}
+@media (max-width:640px){
+  .mem:nth-child(odd) .node-star{right:-20px}
+  .mem:nth-child(even) .node-star{left:-20px}
+  .mem{width:min(420px,92%)}
+  #choices{gap:22px}
+}
+</style>
+</head>
+<body>
+
+<!-- 背景星空（三层视差） -->
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<!-- 顶栏 -->
+<header id="topbar">
+  <div id="brand">AMARE</div>
+  <button id="bgm-toggle" aria-label="音乐开关" title="背景音乐">
+    <span class="note">♪</span>
+    <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+</header>
+
+<!-- BGM 占位：在 CONFIG.bgm 中填入音频地址 -->
+<audio id="bgm" loop preload="none"></audio>
+
+<main>
+  <!-- 第一幕 · 启明 -->
+  <section class="scene" id="s1">
+    <div class="first-star" aria-hidden="true"></div>
+    <h1 id="typeline" class="shimmer" aria-label="在亿万颗星里，我只想找到你。"><span class="caret"></span></h1>
+    <p class="slogan rv">To love, in every universe.</p>
+    <div class="scroll-hint rv">向下滑动</div>
+  </section>
+
+  <!-- 第二幕 · 时光轴 -->
+  <section class="scene" id="s2">
+    <div class="scene-head">
+      <p class="scene-label rv">第二幕 · 时光轴</p>
+      <h2 class="shimmer rv" style="font-size:clamp(26px,5vw,42px);letter-spacing:.2em">沿着星轨，路过我们</h2>
+    </div>
+    <div id="timeline">
+      <svg id="orbit-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="orbitGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#e8b4b8"/>
+            <stop offset="1" stop-color="#9d6bff"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <!-- 卡片与星座密码星由 JS 依据 CONFIG 生成 -->
+    </div>
+  </section>
+
+  <!-- 第三幕 · 心动信 -->
+  <section class="scene" id="s3">
+    <p class="scene-label rv">第三幕 · 心动信</p>
+    <div id="letter-card" class="glass rv">
+      <div class="salute"></div>
+      <!-- 段落由 JS 生成并逐字打出 -->
+      <div class="sign"></div>
+    </div>
+  </section>
+
+  <!-- 第四幕 · 终极一问 -->
+  <section class="scene" id="s4">
+    <p class="scene-label rv">第四幕 · 终极一问</p>
+    <h2 class="shimmer rv">你愿意吗？</h2>
+    <p class="sub rv">在这个宇宙，以及每一个宇宙里</p>
+    <div id="choices" class="rv">
+      <button class="btn" id="btn-yes">愿意 💛</button>
+      <button class="btn" id="btn-no">再想想</button>
+    </div>
+  </section>
+
+  <!-- 第五幕 · AMARE 绽放 -->
+  <section class="scene" id="s5">
+    <p class="scene-label rv">第五幕 · 绽放</p>
+    <div class="finale-stage">
+      <div id="initials"></div>
+    </div>
+    <p class="finale-cap rv">爱，写进了星座里</p>
+  </section>
+</main>
+
+<footer id="footer-hint">
+  <button id="morse-hint" title="…它们在说什么？">✦ 星星会说话 ✦</button>
+</footer>
+
+<!-- 前景特效画布（粒子 / 烟花 / 玫瑰 / 花瓣 / 终幕星座） -->
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- 加载幕 -->
+<div id="loader">
+  <h1 class="static-title shimmer">AMARE</h1>
+  <button class="skip">轻触跳过</button>
+</div>
+
+<!-- 彩蛋进度 五颗小星 -->
+<div id="egg-progress" title="有些星星，要自己点亮">
+  <span data-egg="starCode"></span>
+  <span data-egg="timeMagic"></span>
+  <span data-egg="rose"></span>
+  <span data-egg="morse"></span>
+  <span data-egg="escape"></span>
+</div>
+
+<!-- 玫瑰计数 -->
+<div id="rose-count" class="glass"></div>
+
+<!-- 纪念日横幅 -->
+<div id="banner" class="glass">
+  <div class="b-title">⸙ 时间魔法 ⸙</div>
+  <div class="b-text"></div>
+</div>
+
+<!-- 隐藏语音卡（星座密码奖励） -->
+<div class="overlay" id="voice-overlay">
+  <div class="panel glass">
+    <h3>✦ 星座密码 · 已解锁 ✦</h3>
+    <div class="wave" aria-hidden="true">
+      <i style="animation-delay:0s"></i><i style="animation-delay:.1s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.4s"></i><i style="animation-delay:.5s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.15s"></i><i style="animation-delay:.45s"></i>
+    </div>
+    <p class="body" id="voice-text"></p>
+    <button class="close-btn" data-close="voice-overlay">收进心里</button>
+  </div>
+</div>
+
+<!-- 摩斯解码卡 -->
+<div class="overlay" id="morse-overlay">
+  <div class="panel glass">
+    <h3>✦ 摩斯星语 ✦</h3>
+    <p class="body" id="morse-text"></p>
+    <button class="close-btn" data-close="morse-overlay">原来如此</button>
+  </div>
+</div>
+
+<!-- 终极彩蛋 · 星空明信片 -->
+<div class="overlay" id="postcard-overlay">
+  <div>
+    <div class="pc-wrap">
+      <div class="pc-card" id="pc-card">
+        <div class="pc-face pc-front">
+          <div class="pc-sub">HIDDEN FINALE</div>
+          <div class="pc-title shimmer">AMARE</div>
+          <div class="pc-sub" id="pc-front-sub"></div>
+          <div class="pc-flip-tip">轻触翻面 ⟲</div>
+        </div>
+        <div class="pc-face pc-back">
+          <h4>写给十年后的我们</h4>
+          <div class="pc-letter" id="pc-letter"></div>
+          <div class="pc-stamp">
+            <div class="pc-stars">★ ★ ★ ★ ★</div>
+            <div id="pc-date"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pc-actions">
+      <button class="close-btn" id="pc-keep">截图留念 · 收下</button>
+    </div>
+  </div>
+</div>
+
+<!-- toast -->
+<div id="toast" class="glass"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ╔════════════════════════════════════════════════════════════╗
+   ║  CONFIG — 所有文案 / 名字 / 日期 / 信件 / 彩蛋文本集中于此    ║
+   ╚════════════════════════════════════════════════════════════╝ */
+const CONFIG = {
+  brand: 'AMARE',
+  slogan: 'To love, in every universe.',
+  initials: 'L ♥ Y',                       // 两人名字缩写（第五幕悬于星座上方）
+  scene1Line: '在亿万颗星里，我只想找到你。',
+
+  /* 第二幕 · 回忆节点（4-6 个，占位文案） */
+  timeline: [
+    { date:'2021.03.14', title:'初遇',   text:'那天的风很轻，你回头的瞬间，我的宇宙开始有了引力。' },
+    { date:'2021.06.21', title:'第一次散步', text:'路灯把影子拉得很长，话题却怎么也走不完。' },
+    { date:'2021.10.02', title:'第一场雨', text:'伞明明够大，我们还是各湿了一边肩膀。' },
+    { date:'2022.02.14', title:'确定心意', text:'我说不出漂亮的话，只说了一句：以后都有我。' },
+    { date:'2023.08.08', title:'第一次旅行', text:'在陌生的城市里迷路，却觉得哪条路都是对的。' },
+  ],
+
+  /* 第三幕 · 信件（每段打完，背景升起一颗新星） */
+  letter: {
+    salute: '亲爱的你：',
+    paragraphs: [
+      '（信件占位）想跟你说的话，攒了很久很久，像口袋里被攥热的糖。',
+      '（信件占位）谢谢你在我所有平凡的日子里，按下了星光的开关。',
+      '（信件占位）以后的路也许很长，但只要回头能看见你，我就不怕迷路。',
+      '（信件占位）所以接下来这个问题，我练习了一万次——',
+    ],
+    sign: '—— 永远偏爱你的人',
+  },
+
+  /* 第四幕 */
+  question: {
+    escapeTexts: ['再想想', '真的再想想？', '还……要想吗', '好吧，其实我也愿意 💛'],
+    escapeLimit: 3,
+  },
+
+  /* 彩蛋 1 · 星座密码：依次点击 5 颗亮星（顺序即 A→M→A→R→E）
+     pos 为相对时光轴区域的百分比位置 */
+  starCode: {
+    stars: [
+      { x: 8,  y: 6  },   // A
+      { x: 88, y: 18 },   // M
+      { x: 14, y: 42 },   // A
+      { x: 82, y: 66 },   // R
+      { x: 10, y: 90 },   // E
+    ],
+    reward: '其实从第一天起，答案就写在星星里。',
+  },
+
+  /* 彩蛋 2 · 时间魔法：MM-DD 命中本地日期则首屏花瓣雨
+     （调试预览：URL 加 ?petal 强制触发） */
+  anniversaries: [
+    { date:'03-14', message:'今天是我们相遇的日子 · 第 N 年，依然心动。' },
+    { date:'02-14', message:'情人节快乐，我的全部浪漫都预留给你。' },
+    { date:'12-31', message:'又陪你跨过一年，余生每一年都想签到。' },
+  ],
+
+  /* 彩蛋 4 · 摩斯星语 */
+  morse: {
+    word: 'I LOVE YOU',
+    decoded: '·· / ·-·· --- ···- · / -·-- --- ··-\n它们一直在重复同一句话：I LOVE YOU',
+  },
+
+  /* 终极彩蛋 · 明信片 */
+  postcard: {
+    frontSub: 'To love, in every universe.',
+    backLetter: '（占位）十年后的我们：\n不知道那时的你们，是否还会为同一颗流星许愿。\n但请记得，此刻的我们，把全部的喜欢都封存在这张星空里了。\n要一直一直，好好相爱。',
+  },
+
+  /* BGM 占位：填入音频 URL，例如 'bgm.mp3' */
+  bgm: '',
+};
+
+/* ╔══════════════ utils ══════════════╗ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const rand  = (a,b) => a + Math.random()*(b-a);
+const TAU = Math.PI*2;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+
+/* 性能分层：粒子密度随设备自适应，运行中掉帧再降档 */
+const PERF = (() => {
+  const cores = navigator.hardwareConcurrency || 4;
+  let density = IS_TOUCH ? 0.45 : (cores >= 8 ? 1 : 0.7);
+  if (REDUCED) density = 0.15;
+  return {
+    get density(){ return density; },
+    degrade(){ density = Math.max(0.2, density * 0.7); },
+  };
+})();
+
+function showToast(msg, ms = 2600){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* 把文字栅格化为粒子目标点（离屏 canvas 采样） */
+function sampleText(text, fontPx, step){
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  ctx.font = `700 ${fontPx}px ${getComputedStyle(document.body).fontFamily}`;
+  const w = Math.ceil(ctx.measureText(text).width) + 20;
+  const h = Math.ceil(fontPx * 1.4);
+  c.width = w; c.height = h;
+  ctx.font = `700 ${fontPx}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(text, 10, h/2);
+  const data = ctx.getImageData(0,0,w,h).data;
+  const pts = [];
+  for (let y = 0; y < h; y += step){
+    for (let x = 0; x < w; x += step){
+      if (data[(y*w + x)*4 + 3] > 128) pts.push({ x: x - w/2, y: y - h/2 });
+    }
+  }
+  return pts;
+}
+
+/* 预渲染发光星点 sprite（离屏 canvas，避免每帧画径向渐变） */
+function makeSprite(color, size = 32){
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(0.25,color);
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,size,size);
+  return c;
+}
+const SPRITES = {
+  white:  makeSprite('rgba(255,255,255,.9)'),
+  rose:   makeSprite('rgba(232,180,184,.95)'),
+  violet: makeSprite('rgba(157,107,255,.95)'),
+  gold:   makeSprite('rgba(255,214,165,.95)'),
+  petal:  (() => {  // 花瓣 sprite
+    const c = document.createElement('canvas'); c.width = c.height = 24;
+    const ctx = c.getContext('2d');
+    ctx.translate(12,12); ctx.rotate(0.5);
+    const g = ctx.createLinearGradient(-8,-10,8,10);
+    g.addColorStop(0,'rgba(248,200,205,.95)');
+    g.addColorStop(1,'rgba(214,140,160,.85)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0,0,5,9,0,0,TAU); ctx.fill();
+    return c;
+  })(),
+};
+const SPRITE_KEYS = ['white','rose','violet','gold'];
+
+/* 视差输入：鼠标 + 陀螺仪，统一输出 -1..1 */
+const Parallax = (() => {
+  let tx = 0, ty = 0, x = 0, y = 0;
+  if (!REDUCED){
+    addEventListener('mousemove', e => {
+      tx = (e.clientX / innerWidth) * 2 - 1;
+      ty = (e.clientY / innerHeight) * 2 - 1;
+    }, { passive:true });
+    const onOrient = e => {
+      if (e.gamma == null) return;
+      tx = clamp(e.gamma / 28, -1, 1);
+      ty = clamp((e.beta - 42) / 28, -1, 1);
+    };
+    // iOS 13+ 需要在用户手势中请求陀螺仪权限
+    const armGyro = () => {
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function'){
+          DeviceOrientationEvent.requestPermission()
+            .then(s => { if (s === 'granted') addEventListener('deviceorientation', onOrient, { passive:true }); })
+            .catch(() => {});
+        } else {
+          addEventListener('deviceorientation', onOrient, { passive:true });
+        }
+      } catch(_) {}
+      removeEventListener('touchend', armGyro);
+    };
+    if (IS_TOUCH) addEventListener('touchend', armGyro, { once:true });
+  }
+  return {
+    tick(){ x += (tx - x) * 0.045; y += (ty - y) * 0.045; },  // 缓动跟随
+    get x(){ return x; }, get y(){ return y; },
+  };
+})();
+
+/* ╔══════════════ starfield · 三层视差星空 ══════════════╗ */
+const Starfield = (() => {
+  const cv = $('#stars'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  const layers = [];           // 近/中/远三层
+  const meteors = [];          // 流星
+  const risers = [];           // 第三幕升起的新星
+
+  function build(){
+    layers.length = 0;
+    const defs = [
+      { n: 110, par: 6,  rMin:.4, rMax:1.0, a:.45 },   // 远
+      { n: 70,  par: 14, rMin:.6, rMax:1.5, a:.65 },   // 中
+      { n: 38,  par: 26, rMin:.9, rMax:2.2, a:.9  },   // 近
+    ];
+    for (const d of defs){
+      const stars = [];
+      const n = Math.round(d.n * (0.5 + PERF.density * 0.7));
+      for (let i = 0; i < n; i++){
+        stars.push({
+          x: Math.random(), y: Math.random(),
+          r: rand(d.rMin, d.rMax),
+          phase: rand(0, TAU), spd: rand(0.4, 1.4),
+          sprite: SPRITES[SPRITE_KEYS[(Math.random()*4)|0]],
+        });
+      }
+      layers.push({ ...d, stars });
+    }
+  }
+  function resize(){
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  function spawnMeteor(){
+    meteors.push({
+      x: rand(W*0.2, W*1.05), y: rand(-40, H*0.25),
+      vx: -rand(7,12), vy: rand(4,7), life: 1,
+    });
+  }
+  /* 第三幕：每打完一段信，升起一颗新星 */
+  function addRisingStar(){
+    risers.push({
+      x: rand(W*0.12, W*0.88), targetY: rand(H*0.1, H*0.45),
+      y: H + 30, a: 0, phase: rand(0,TAU),
+      sprite: SPRITES.gold, r: rand(1.6, 2.6),
+    });
+  }
+  function tick(t, dt){
+    ctx.clearRect(0,0,W,H);
+    const px = Parallax.x, py = Parallax.y;
+    for (const L of layers){
+      const ox = -px * L.par, oy = -py * L.par;
+      for (const s of L.stars){
+        // 呼吸式闪烁：正弦相位驱动透明度与尺寸
+        const tw = REDUCED ? 1 : 0.62 + 0.38 * Math.sin(t*0.001*s.spd + s.phase);
+        const r = s.r * (3.2 + tw*1.4);
+        ctx.globalAlpha = L.a * tw;
+        ctx.drawImage(s.sprite, s.x*W + ox - r, s.y*H + oy - r, r*2, r*2);
+      }
+    }
+    // 升起的新星
+    for (const s of risers){
+      s.y += (s.targetY - s.y) * 0.022;
+      s.a = Math.min(1, s.a + 0.012);
+      const tw = 0.7 + 0.3*Math.sin(t*0.0012 + s.phase);
+      const r = s.r * 3.4 * tw;
+      ctx.globalAlpha = s.a * tw;
+      ctx.drawImage(s.sprite, s.x - r, s.y - r, r*2, r*2);
+    }
+    // 流星
+    if (!REDUCED && Math.random() < 0.0035 && meteors.length < 2) spawnMeteor();
+    for (let i = meteors.length-1; i >= 0; i--){
+      const m = meteors[i];
+      m.x += m.vx; m.y += m.vy; m.life -= 0.012;
+      if (m.life <= 0){ meteors.splice(i,1); continue; }
+      const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx*10, m.y - m.vy*10);
+      g.addColorStop(0, `rgba(255,255,255,${0.9*m.life})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x - m.vx*10, m.y - m.vy*10);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  addEventListener('resize', () => { resize(); }, { passive:true });
+  resize(); build();
+  return { tick, addRisingStar, get W(){return W}, get H(){return H} };
+})();
+
+/* ╔══════════════ particles · 通用粒子引擎（对象池） ══════════════╗ */
+const Particles = (() => {
+  const cv = $('#fx'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  const pool = [];        // 回收池
+  const live = [];        // 活跃粒子
+  const MAX = () => Math.round(2600 * PERF.density);
+
+  function resize(){
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  addEventListener('resize', resize, { passive:true });
+  resize();
+
+  function obtain(){
+    return pool.pop() || {};
+  }
+  /* spawn(props)：mode 'free' 自由飞 / 'seek' 弹簧追踪目标 */
+  function spawn(o){
+    if (live.length >= MAX()){
+      // 池满时回收最老的自由粒子，保证关键 seek 粒子存活
+      const idx = live.findIndex(p => p.mode === 'free');
+      if (idx >= 0){ pool.push(live[idx]); live.splice(idx,1); }
+      else return null;
+    }
+    const p = obtain();
+    p.x = o.x; p.y = o.y;
+    p.vx = o.vx || 0; p.vy = o.vy || 0;
+    p.tx = o.tx || 0; p.ty = o.ty || 0;
+    p.mode = o.mode || 'free';
+    p.size = o.size || rand(1.2, 2.6);
+    p.life = o.life != null ? o.life : 1;
+    p.decay = o.decay != null ? o.decay : 0.01;
+    p.gravity = o.gravity || 0;
+    p.drag = o.drag != null ? o.drag : 0.985;
+    p.spring = o.spring || 0.045;
+    p.damp = o.damp || 0.82;
+    p.sprite = o.sprite || SPRITES.white;
+    p.delay = o.delay || 0;
+    p.alphaFn = o.alphaFn || null;   // 自定义透明度（摩斯闪烁等）
+    p.tag = o.tag || '';
+    p.twPhase = rand(0, TAU);
+    live.push(p);
+    return p;
+  }
+  function killTag(tag){
+    for (let i = live.length-1; i >= 0; i--){
+      if (live[i].tag === tag){ pool.push(live[i]); live.splice(i,1); }
+    }
+  }
+  function retag(from, to){
+    for (const p of live) if (p.tag === from) p.tag = to;
+  }
+  function each(tag, fn){
+    for (const p of live) if (p.tag === tag) fn(p);
+  }
+  function tick(t, dt){
+    ctx.clearRect(0,0,W,H);
+    const step = dt / 16.7;   // 帧率无关
+    for (let i = live.length-1; i >= 0; i--){
+      const p = live[i];
+      if (p.delay > 0){ p.delay -= dt; continue; }
+      if (p.mode === 'seek'){
+        // 弹簧追踪：vx += (target-x)*k，再阻尼
+        p.vx += (p.tx - p.x) * p.spring * step;
+        p.vy += (p.ty - p.y) * p.spring * step;
+        p.vx *= p.damp; p.vy *= p.damp;
+      } else {
+        p.vy += p.gravity * step;
+        p.vx *= p.drag; p.vy *= p.drag;
+        p.life -= p.decay * step;
+      }
+      p.x += p.vx * step; p.y += p.vy * step;
+      if (p.life <= 0){ pool.push(p); live.splice(i,1); continue; }
+      let a = Math.min(1, p.life) * (0.75 + 0.25*Math.sin(t*0.004 + p.twPhase));
+      if (p.alphaFn) a *= p.alphaFn(t);
+      if (a <= 0.01) continue;
+      ctx.globalAlpha = a;
+      const r = p.size * 3;
+      ctx.drawImage(p.sprite, p.x - r, p.y - r, r*2, r*2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  return { spawn, killTag, retag, each, tick, ctx, get W(){return W}, get H(){return H}, liveCount(){return live.length} };
+})();
+
+/* ╔══════════════ 主渲染循环 + 掉帧监测 ══════════════╗ */
+const Loop = (() => {
+  const subs = [];
+  let last = performance.now(), slow = 0;
+  function frame(t){
+    let dt = t - last; last = t;
+    dt = clamp(dt, 0, 50);
+    // 连续掉帧则降低粒子密度（移动端兜底）
+    if (dt > 24 && ++slow > 90){ PERF.degrade(); slow = 0; }
+    Parallax.tick();
+    Starfield.tick(t, dt);
+    Particles.tick(t, dt);
+    for (const fn of subs) fn(t, dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return { add(fn){ subs.push(fn); } };
+})();
+
+/* ╔══════════════ 彩蛋核心：进度 / 终章解锁 ══════════════╗ */
+const Eggs = (() => {
+  const found = new Set();
+  const NAMES = {
+    starCode:'星座密码', timeMagic:'时间魔法', rose:'长按之心',
+    morse:'摩斯星语', escape:'心口不一',
+  };
+  function unlock(id){
+    if (found.has(id)) return;
+    found.add(id);
+    const dot = document.querySelector(`#egg-progress span[data-egg="${id}"]`);
+    if (dot) dot.classList.add('lit');
+    showToast(`✦ 彩蛋点亮 · ${NAMES[id]}（${found.size}/5）`);
+    if (found.size === 5) setTimeout(showFinale, 1600);
+  }
+  function showFinale(){
+    $('#pc-front-sub').textContent = CONFIG.postcard.frontSub;
+    $('#pc-letter').textContent = CONFIG.postcard.backLetter;
+    const d = new Date();
+    $('#pc-date').textContent =
+      `AMARE · ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} · ${CONFIG.initials}`;
+    $('#postcard-overlay').classList.add('show');
+  }
+  return { unlock, has: id => found.has(id) };
+})();
+$('#pc-card').addEventListener('click', () => $('#pc-card').classList.toggle('flipped'));
+$('#pc-keep').addEventListener('click', () => {
+  $('#postcard-overlay').classList.remove('show');
+  showToast('✦ 这一刻已经属于你们了 ✦', 3200);
+});
+$$('.overlay .close-btn[data-close]').forEach(b => {
+  b.addEventListener('click', () => $('#' + b.dataset.close).classList.remove('show'));
+});
+
+/* ╔══════════════ loader · AMARE 粒子汇聚开场 ══════════════╗ */
+const Loader = (() => {
+  const el = $('#loader');
+  const fx = $('#fx');
+  fx.style.zIndex = '250';   // 加载期间粒子画布需盖在加载幕之上，字母才可见
+
+  let finished = false;
+
+  function finish(){
+    if (finished) return;
+    finished = true;
+    Particles.killTag('loader');
+    el.classList.add('done');
+    setTimeout(() => { fx.style.zIndex = ''; }, 2400);  // 字母星尘飘散完再降回原层级
+    $('#topbar').classList.add('show');
+    Scenes.start();
+    EggTime.check();          // 时间魔法在首屏检测
+    setTimeout(() => el.remove(), 1400);
+  }
+  function run(){
+    if (REDUCED){ setTimeout(finish, 900); return; }
+    const fontPx = clamp(innerWidth * 0.16, 64, 170);
+    const step = IS_TOUCH ? 9 : 6;
+    const cx = innerWidth/2, cy = innerHeight/2;
+    const letters = ['A','M','A','R','E'];
+    // 先量总宽，再逐字母采样定位
+    const widths = letters.map(ch => sampleText(ch, fontPx, step));
+    const letterW = fontPx * 0.74, gap = fontPx * 0.16;
+    const totalW = letters.length*letterW + (letters.length-1)*gap;
+    letters.forEach((ch, li) => {
+      const ox = cx - totalW/2 + li*(letterW+gap) + letterW/2;
+      for (const pt of widths[li]){
+        // 粒子从屏幕四周随机飞入，弹簧汇聚成字形；字母间 stagger
+        const edge = Math.random()*TAU;
+        const R = Math.max(innerWidth, innerHeight) * 0.7;
+        Particles.spawn({
+          x: cx + Math.cos(edge)*R, y: cy + Math.sin(edge)*R,
+          tx: ox + pt.x, ty: cy + pt.y,
+          mode:'seek', spring:0.03, damp:0.86,
+          size: rand(1,2), life: 999, decay: 0,
+          sprite: Math.random() < 0.8 ? SPRITES.white : SPRITES.rose,
+          delay: li*320 + rand(0,180),
+          tag:'loader',
+        });
+      }
+    });
+    // 成形 → 悬停 → 溶解成星尘升入星空
+    setTimeout(() => {
+      Particles.each('loader', p => {
+        p.mode = 'free';
+        p.vx = rand(-0.6,0.6); p.vy = rand(-2.4,-0.6);
+        p.life = 1; p.decay = rand(0.006,0.014);
+        p.drag = 0.992;
+      });
+      Particles.retag('loader', 'stardust');   // 改名，避免 finish() 清场时打断飘散
+      finish();
+    }, letters.length*320 + 2400);
+  }
+  el.querySelector('.skip').addEventListener('click', finish);
+  return { run };
+})();
+
+/* ╔══════════════ scenes · 分幕调度 + 粒子溶解转场 ══════════════╗ */
+const Scenes = (() => {
+  const sections = $$('.scene');
+  let started = false, current = null;
+
+  /* 错峰 stagger：同幕 .rv 元素依次 +80ms */
+  for (const sc of sections){
+    sc.querySelectorAll('.rv').forEach((n, i) => {
+      n.style.transitionDelay = `${i*80}ms`;
+    });
+  }
+
+  /* 粒子溶解转场：旧幕碎裂成星尘，被"吹"向新幕方向 */
+  function dissolve(fromEl, dir){
+    if (REDUCED) return;
+    const r = fromEl.getBoundingClientRect();
+    if (r.bottom < -50 || r.top > innerHeight + 50) return;
+    const n = Math.round(70 * PERF.density);
+    for (let i = 0; i < n; i++){
+      Particles.spawn({
+        x: rand(r.left + 20, r.right - 20),
+        y: rand(Math.max(0, r.top), Math.min(innerHeight, r.bottom)),
+        vx: rand(-0.5,0.5),
+        vy: dir * rand(1.5, 4.5),
+        life: 1, decay: rand(0.012, 0.026), drag: 0.985,
+        size: rand(0.8, 1.8),
+        sprite: Math.random() < 0.5 ? SPRITES.rose : SPRITES.violet,
+        tag: 'dissolve',
+      });
+    }
+  }
+
+  const io = new IntersectionObserver(entries => {
+    if (!started) return;
+    for (const e of entries){
+      if (e.isIntersecting){
+        const prev = current;
+        current = e.target;
+        e.target.classList.add('active');
+        if (prev && prev !== e.target){
+          dissolve(prev, prev.offsetTop < e.target.offsetTop ? 1 : -1);
+        }
+        onEnter(e.target.id);
+      }
+    }
+  }, { threshold: 0.35 });
+
+  function onEnter(id){
+    if (id === 's1') Scene1.enter();
+    if (id === 's2') Scene2.enter();
+    if (id === 's3') Scene3.enter();
+    if (id === 's5') Scene5.enter();
+  }
+  function start(){
+    started = true;
+    sections.forEach(s => io.observe(s));
+    // 首幕立即激活
+    $('#s1').classList.add('active');
+    current = $('#s1');
+    Scene1.enter();
+  }
+  return { start };
+})();
+
+/* ╔══════════════ 打字机 ══════════════╗ */
+function typewriter(el, text, speed, done){
+  if (REDUCED){ el.textContent = text; done && done(); return; }
+  const caret = document.createElement('span');
+  caret.className = 'caret';
+  let i = 0;
+  el.textContent = '';
+  el.appendChild(caret);
+  (function step(){
+    if (i < text.length){
+      caret.before(document.createTextNode(text[i++]));
+      setTimeout(step, speed + rand(-12, 24));
+    } else {
+      setTimeout(() => { caret.remove(); done && done(); }, 500);
+    }
+  })();
+}
+
+/* ╔══════════════ 第一幕 · 启明 ══════════════╗ */
+const Scene1 = (() => {
+  let played = false;
+  function enter(){
+    if (played) return; played = true;
+    const line = $('#typeline');
+    setTimeout(() => typewriter(line, CONFIG.scene1Line, 110), REDUCED ? 0 : 1700);
+  }
+  return { enter };
+})();
+
+/* ╔══════════════ 第二幕 · 时光轴 + 星座密码 ══════════════╗ */
+const Scene2 = (() => {
+  const tl = $('#timeline');
+  const svg = $('#orbit-svg');
+  const segs = [];
+  let built = false, codeIdx = 0;
+
+  function build(){
+    if (built) return; built = true;
+    // 回忆卡片
+    CONFIG.timeline.forEach((m, i) => {
+      const card = document.createElement('article');
+      card.className = 'mem glass rv';
+      card.innerHTML =
+        `<div class="date">${m.date}</div><h3>${m.title}</h3><p>${m.text}</p><span class="node-star"></span>`;
+      card.style.transitionDelay = `${i*80}ms`;
+      tl.appendChild(card);
+      attachTilt(card, i);
+    });
+    // 星座密码五星（A→M→A→R→E 顺序点击）
+    CONFIG.starCode.stars.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.className = 'code-star';
+      b.style.left = s.x + '%';
+      b.style.top = s.y + '%';
+      b.setAttribute('aria-label', '一颗特别亮的星');
+      b.innerHTML = '<i></i>';
+      b.addEventListener('click', () => onCode(b, i));
+      tl.appendChild(b);
+    });
+    requestAnimationFrame(drawOrbit);
+    setTimeout(drawOrbit, 1900);   // 卡片入场动画结束后按最终位置重算星轨
+    addEventListener('resize', drawOrbit, { passive:true });
+  }
+
+  /* 星轨：连接各卡片 node-star 的贝塞尔路径，悬停点亮对应段 */
+  function drawOrbit(){
+    segs.length = 0;
+    svg.querySelectorAll('path').forEach(p => p.remove());
+    const base = tl.getBoundingClientRect();
+    const pts = $$('.mem .node-star').map(n => {
+      const r = n.getBoundingClientRect();
+      return { x: r.left + r.width/2 - base.left, y: r.top + r.height/2 - base.top };
+    });
+    for (let i = 0; i < pts.length - 1; i++){
+      const a = pts[i], b = pts[i+1];
+      const midY = (a.y + b.y) / 2;
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', `M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`);
+      svg.appendChild(path);
+      segs.push(path);
+    }
+  }
+
+  /* 3D tilt：仅指针设备；rAF 节流，纯 transform 不触发 reflow */
+  function attachTilt(card, idx){
+    if (IS_TOUCH || REDUCED) return;
+    let raf = 0;
+    card.addEventListener('mousemove', e => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = card.getBoundingClientRect();
+        const dx = (e.clientX - r.left) / r.width - 0.5;
+        const dy = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform =
+          `perspective(700px) rotateX(${(-dy*7).toFixed(2)}deg) rotateY(${(dx*9).toFixed(2)}deg) translateY(-4px)`;
+      });
+    });
+    card.addEventListener('mouseenter', () => {
+      if (segs[idx-1]) segs[idx-1].classList.add('lit');
+      if (segs[idx]) segs[idx].classList.add('lit');
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+      if (segs[idx-1]) segs[idx-1].classList.remove('lit');
+      if (segs[idx]) segs[idx].classList.remove('lit');
+    });
+  }
+
+  /* 星座密码：依次点击；错序则全部重置 */
+  function onCode(btn, i){
+    if (Eggs.has('starCode')) return;
+    if (i === codeIdx){
+      btn.classList.add('hit');
+      codeIdx++;
+      if (codeIdx === CONFIG.starCode.stars.length){
+        $('#voice-text').textContent = CONFIG.starCode.reward;
+        $('#voice-overlay').classList.add('show');
+        Eggs.unlock('starCode');
+      }
+    } else {
+      codeIdx = 0;
+      $$('.code-star').forEach(b => {
+        b.classList.remove('hit');
+        b.classList.add('deny');
+        setTimeout(() => b.classList.remove('deny'), 520);
+      });
+    }
+  }
+  return { enter: build };
+})();
+
+/* ╔══════════════ 第三幕 · 心动信 ══════════════╗ */
+const Scene3 = (() => {
+  let played = false;
+  function enter(){
+    if (played) return; played = true;
+    const card = $('#letter-card');
+    card.querySelector('.salute').textContent = CONFIG.letter.salute;
+    card.querySelector('.sign').textContent = CONFIG.letter.sign;
+    const sign = card.querySelector('.sign');
+    const paras = CONFIG.letter.paragraphs.map(() => {
+      const p = document.createElement('p');
+      sign.before(p);
+      return p;
+    });
+    (function typeNext(i){
+      if (i >= paras.length){ sign.classList.add('show'); return; }
+      typewriter(paras[i], CONFIG.letter.paragraphs[i], 55, () => {
+        Starfield.addRisingStar();   // 每写完一段，背景升起一颗新星
+        setTimeout(() => typeNext(i+1), 420);
+      });
+    })(0);
+  }
+  return { enter };
+})();
+
+/* ╔══════════════ 第四幕 · 终极一问（逃跑按钮） ══════════════╗ */
+(() => {
+  const yes = $('#btn-yes'), no = $('#btn-no');
+  let escapes = 0, ex = 0, ey = 0, surrendered = false;
+
+  function escape(){
+    if (surrendered) return;
+    escapes++;
+    if (escapes >= CONFIG.question.escapeLimit){
+      surrendered = true;
+      no.textContent = CONFIG.question.escapeTexts[CONFIG.question.escapeTexts.length-1];
+      no.classList.add('surrender');
+      no.style.transform = '';
+      Eggs.unlock('escape');
+      return;
+    }
+    no.textContent = CONFIG.question.escapeTexts[Math.min(escapes, CONFIG.question.escapeTexts.length-2)];
+    // 弹性位移：随机方向 + 视口内 clamp，纯 transform
+    const r = no.getBoundingClientRect();
+    const ang = rand(0, TAU), dist = rand(130, 220);
+    let nx = ex + Math.cos(ang)*dist, ny = ey + Math.sin(ang)*dist;
+    const bx = r.left - ex, by = r.top - ey;   // 原始位置
+    nx = clamp(nx, -bx + 16, innerWidth - bx - r.width - 16);
+    ny = clamp(ny, -by + 16, innerHeight - by - r.height - 16);
+    ex = nx; ey = ny;
+    no.style.transform = `translate(${nx}px, ${ny}px)`;
+  }
+
+  if (!IS_TOUCH){
+    // 桌面端：指针靠近 90px 即逃（rAF 节流）
+    let raf = 0;
+    addEventListener('mousemove', e => {
+      if (surrendered || raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = no.getBoundingClientRect();
+        if (r.width === 0) return;
+        const cx = r.left + r.width/2, cy = r.top + r.height/2;
+        const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+        if (d < 95) escape();
+      });
+    }, { passive:true });
+  } else {
+    // 触屏端：手指落点接近按钮即逃
+    no.addEventListener('touchstart', e => {
+      if (!surrendered){ e.preventDefault(); escape(); }
+    }, { passive:false });
+  }
+  no.addEventListener('click', e => { if (surrendered) accept(e); else escape(); });
+  yes.addEventListener('click', accept);
+
+  function accept(e){
+    // 心形彩屑迸发 → 滚向第五幕
+    const r = (e && e.currentTarget ? e.currentTarget : yes).getBoundingClientRect();
+    burst(r.left + r.width/2, r.top + r.height/2);
+    setTimeout(() => $('#s5').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }), 500);
+  }
+  function burst(x, y){
+    const n = Math.round(120 * PERF.density);
+    for (let i = 0; i < n; i++){
+      const a = rand(0, TAU), v = rand(2, 9);
+      Particles.spawn({
+        x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 2,
+        gravity: 0.08, life: 1, decay: rand(0.008, 0.02),
+        size: rand(1, 2.6),
+        sprite: SPRITES[SPRITE_KEYS[(Math.random()*4)|0]],
+        tag: 'burst',
+      });
+    }
+  }
+})();
+
+/* ╔══════════════ 摩斯时序（第五幕星座的闪烁 = I LOVE YOU） ══════════════╗ */
+const Morse = (() => {
+  const MAP = { I:'..', L:'.-..', O:'---', V:'...-', E:'.', Y:'-.--', U:'..-' };
+  const UNIT = 230;   // 一个时间单位 ms
+  // 展开为 [亮/灭, 时长] 序列：点1亮 划3亮 码间1灭 字母间3灭 词间7灭
+  const seq = [];
+  for (const word of CONFIG.morse.word.split(' ')){
+    for (const ch of word){
+      const code = MAP[ch] || '';
+      for (const sym of code){
+        seq.push([1, sym === '.' ? 1 : 3]);
+        seq.push([0, 1]);
+      }
+      seq.push([0, 2]);   // 已有1，补到字母间隔3
+    }
+    seq.push([0, 4]);     // 补到词间隔7
+  }
+  const total = seq.reduce((s, x) => s + x[1], 0) * UNIT;
+  /* signal(t)：当前时刻星座亮度系数（0.35 暗 / 1 亮） */
+  function signal(t){
+    let m = t % total;
+    for (const [on, units] of seq){
+      const d = units * UNIT;
+      if (m < d) return on ? 1 : 0.35;
+      m -= d;
+    }
+    return 1;
+  }
+  return { signal };
+})();
+$('#morse-hint').addEventListener('click', () => {
+  $('#morse-text').textContent = CONFIG.morse.decoded;
+  $('#morse-overlay').classList.add('show');
+  Eggs.unlock('morse');
+});
+
+/* ╔══════════════ 第五幕 · 烟花 → 心 → AMARE 星座 ══════════════╗ */
+const Scene5 = (() => {
+  let started = false;
+  let lines = [];          // 星座连线（预计算，仅在终态绘制）
+  let constellated = false;
+
+  function stageCenter(){
+    const r = $('#s5 .finale-stage').getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2, w: r.width, h: r.height };
+  }
+  function enter(){
+    if (started) return; started = true;
+    if (REDUCED){ toConstellation(true); $('#initials').textContent = CONFIG.initials; $('#initials').classList.add('show'); return; }
+    fireworks(0);
+    setTimeout(toHeart, 3600);
+    setTimeout(toConstellation, 8200);
+  }
+  /* 阶段一：烟花，6 轮升空爆裂 */
+  function fireworks(round){
+    if (round >= 6) return;
+    const c = stageCenter();
+    const x = c.x + rand(-c.w*0.35, c.w*0.35);
+    const y = c.y + rand(-c.h*0.3, c.h*0.2);
+    const n = Math.round(90 * PERF.density);
+    const sprite = SPRITES[SPRITE_KEYS[(Math.random()*4)|0]];
+    for (let i = 0; i < n; i++){
+      const a = rand(0, TAU), v = rand(1.5, 7);
+      Particles.spawn({
+        x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v,
+        gravity: 0.05, life: 1, decay: rand(0.008, 0.018),
+        size: rand(1, 2.4), sprite, tag: 'fw',
+      });
+    }
+    setTimeout(() => fireworks(round+1), rand(380, 600));
+  }
+  /* 心形参数曲线点 */
+  function heartPoints(n, scale, cx, cy){
+    const pts = [];
+    for (let i = 0; i < n; i++){
+      const t = (i/n) * TAU;
+      pts.push({
+        x: cx + 16*Math.pow(Math.sin(t),3) * scale,
+        y: cy - (13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t)) * scale,
+      });
+    }
+    return pts;
+  }
+  /* 阶段二：星尘汇聚成跳动的心 */
+  function toHeart(){
+    const c = stageCenter();
+    const scale = Math.min(c.w, c.h) / 42;
+    const n = Math.round(220 * PERF.density);
+    const pts = heartPoints(n, scale, c.x, c.y);
+    Particles.killTag('fw');
+    pts.forEach((pt, i) => {
+      Particles.spawn({
+        x: c.x + rand(-c.w/2, c.w/2), y: c.y + rand(-c.h/2, c.h/2),
+        tx: pt.x, ty: pt.y, mode:'seek', spring: 0.025, damp: 0.87,
+        size: rand(1.2, 2.2), life: 999, decay: 0,
+        sprite: i % 3 ? SPRITES.rose : SPRITES.white,
+        tag: 'heart', delay: rand(0, 400),
+      });
+    });
+    // 心跳：周期性微缩放目标点（只改 target，弹簧自然回弹）
+    const beat = (t) => {
+      if (constellated) return;
+      const k = 1 + 0.055 * Math.sin(t * 0.0042);
+      let i = 0;
+      Particles.each('heart', p => {
+        const pt = pts[i % pts.length]; i++;
+        p.tx = c.x + (pt.x - c.x) * k;
+        p.ty = c.y + (pt.y - c.y) * k;
+      });
+    };
+    Loop.add(beat);
+  }
+  /* 阶段三：心化作 AMARE 五字母星座，摩斯闪烁 */
+  function toConstellation(instant){
+    constellated = true;
+    const c = stageCenter();
+    const fontPx = clamp(c.w * 0.17, 50, 150);
+    const pts = sampleText('AMARE', fontPx, IS_TOUCH ? 13 : 11)
+      .map(p => ({ x: c.x + p.x, y: c.y + p.y }));
+    // 预计算星座连线（近邻 < 阈值），渲染时只画线段，零计算开销
+    lines = [];
+    const th = fontPx * 0.13;
+    for (let i = 0; i < pts.length; i++){
+      for (let j = i+1; j < pts.length; j++){
+        const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+        if (dx*dx + dy*dy < th*th) lines.push([pts[i], pts[j]]);
+      }
+    }
+    const alphaFn = REDUCED ? null : (t => Morse.signal(t));   // 摩斯星语
+    Particles.killTag('heart');
+    for (const pt of pts){
+      Particles.spawn({
+        x: c.x + rand(-30,30), y: c.y + rand(-30,30),
+        tx: pt.x, ty: pt.y, mode:'seek', spring: 0.03, damp: 0.86,
+        size: rand(1.4, 2.4), life: 999, decay: 0,
+        sprite: Math.random() < 0.7 ? SPRITES.white : SPRITES.gold,
+        tag: 'amare', alphaFn,
+        delay: instant ? 0 : rand(0, 500),
+      });
+    }
+    // 连线绘制挂入主循环
+    const ctx = Particles.ctx;
+    Loop.add(t => {
+      if (!lines.length) return;
+      const a = (REDUCED ? 1 : Morse.signal(t)) * 0.22;
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#e8b4b8';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      for (const [p1, p2] of lines){ ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+    $('#initials').textContent = CONFIG.initials;
+    setTimeout(() => $('#initials').classList.add('show'), instant ? 0 : 900);
+  }
+  return { enter };
+})();
+
+/* ╔══════════════ 彩蛋 2 · 时间魔法（纪念日花瓣雨） ══════════════╗ */
+const EggTime = (() => {
+  function check(){
+    const now = new Date();
+    const key = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    const hit = CONFIG.anniversaries.find(a => a.date === key) ||
+                (location.search.includes('petal') ? { message: CONFIG.anniversaries[0].message } : null);
+    if (!hit) return;
+    $('#banner .b-text').textContent = hit.message;
+    $('#banner').classList.add('show');
+    Eggs.unlock('timeMagic');
+    petalRain();
+    setTimeout(() => $('#banner').classList.remove('show'), 12000);
+  }
+  function petalRain(){
+    if (REDUCED) return;
+    let count = 0;
+    const timer = setInterval(() => {
+      if (++count > 110){ clearInterval(timer); return; }
+      Particles.spawn({
+        x: rand(-20, innerWidth + 20), y: -20,
+        vx: rand(-0.6, 0.9), vy: rand(0.8, 1.8),
+        gravity: 0.004, drag: 0.999,
+        life: 1, decay: 0.0035,
+        size: rand(2.2, 4), sprite: SPRITES.petal,
+        tag: 'petal',
+      });
+    }, 110);
+  }
+  return { check };
+})();
+
+/* ╔══════════════ 彩蛋 3 · 长按之心（指尖粒子玫瑰） ══════════════╗ */
+(() => {
+  const HOLD = 3000;
+  let holding = null, grown = 0, raf = 0;
+  let roseN = 0;
+  try { roseN = parseInt(localStorage.getItem('amare_roses') || '0', 10) || 0; } catch(_){}
+  updateCount(false);
+
+  function updateCount(show){
+    const el = $('#rose-count');
+    el.textContent = `🌹 已种下 ${roseN} 朵玫瑰`;
+    if (show || roseN > 0) el.classList.add('show');
+  }
+  function start(x, y, target){
+    // 避开按钮/卡片等交互元素
+    if (target.closest('button, a, .mem, .pc-card, .overlay')) return;
+    holding = { x, y, t0: performance.now() };
+    grown = 0;
+    raf = requestAnimationFrame(grow);
+  }
+  /* 黄金角螺旋（phyllotaxis）逐点生长出玫瑰 */
+  function grow(){
+    if (!holding) return;
+    const el = performance.now() - holding.t0;
+    const progress = Math.min(1, el / HOLD);
+    const totalPts = Math.round(110 * Math.max(0.5, PERF.density));
+    const want = Math.floor(progress * totalPts);
+    while (grown < want){
+      const i = grown++;
+      const r = 2.1 * Math.sqrt(i + 1) * 2.6;
+      const a = i * 2.39996;   // 黄金角 137.5°
+      Particles.spawn({
+        x: holding.x, y: holding.y,
+        tx: holding.x + Math.cos(a)*r, ty: holding.y + Math.sin(a)*r,
+        mode:'seek', spring: 0.06, damp: 0.8,
+        size: rand(1.2, 2), life: 999, decay: 0,
+        sprite: i % 4 === 0 ? SPRITES.gold : SPRITES.rose,
+        tag: 'rose',
+      });
+    }
+    if (progress >= 1){ bloom(); return; }
+    raf = requestAnimationFrame(grow);
+  }
+  function bloom(){
+    // 长满后立刻可放飞；标记完成
+    if (!holding) return;
+    holding.done = true;
+  }
+  function end(){
+    if (!holding) return;
+    cancelAnimationFrame(raf);
+    const ok = holding.done || (performance.now() - holding.t0 >= HOLD);
+    if (ok){
+      // 玫瑰化作流星飞走：统一方向 + 拖尾感（高速 + 慢衰减）
+      const ang = rand(-2.6, -2.2);
+      Particles.each('rose', p => {
+        p.mode = 'free';
+        p.vx = Math.cos(ang) * rand(8, 13);
+        p.vy = Math.sin(ang) * rand(8, 13);
+        p.drag = 0.99; p.gravity = 0;
+        p.life = 1; p.decay = rand(0.01, 0.02);
+      });
+      Particles.retag('rose', 'rose-fly');
+      roseN++;
+      try { localStorage.setItem('amare_roses', String(roseN)); } catch(_){}
+      updateCount(true);
+      Eggs.unlock('rose');
+    } else {
+      // 未满 3 秒：散落
+      Particles.each('rose', p => {
+        p.mode = 'free';
+        p.vx = rand(-1.5,1.5); p.vy = rand(-1,2);
+        p.life = 0.6; p.decay = 0.02; p.gravity = 0.04;
+      });
+      Particles.retag('rose', 'rose-drop');
+    }
+    holding = null;
+  }
+  addEventListener('pointerdown', e => start(e.clientX, e.clientY, e.target), { passive:true });
+  addEventListener('pointermove', e => { if (holding && !holding.done){ holding.x = e.clientX; holding.y = e.clientY; } }, { passive:true });
+  addEventListener('pointerup', end, { passive:true });
+  addEventListener('pointercancel', end, { passive:true });
+})();
+
+/* ╔══════════════ BGM · 音量淡入淡出 ══════════════╗ */
+(() => {
+  const audio = $('#bgm'), btn = $('#bgm-toggle');
+  if (CONFIG.bgm) audio.src = CONFIG.bgm;
+  let on = false, fadeRaf = 0;
+  function fadeTo(v){
+    cancelAnimationFrame(fadeRaf);
+    (function step(){
+      audio.volume = clamp(audio.volume + (v - audio.volume) * 0.06 + (v > audio.volume ? 0.002 : -0.002), 0, 1);
+      if (Math.abs(audio.volume - v) > 0.01) fadeRaf = requestAnimationFrame(step);
+      else { audio.volume = v; if (v === 0) audio.pause(); }
+    })();
+  }
+  btn.addEventListener('click', () => {
+    if (!CONFIG.bgm){ showToast('♪ 在 CONFIG.bgm 填入音乐地址，星空就会唱歌'); return; }
+    on = !on;
+    btn.classList.toggle('on', on);
+    if (on){ audio.volume = 0; audio.play().catch(()=>{}); fadeTo(0.65); }
+    else fadeTo(0);
+  });
+})();
+
+/* ╔══════════════ 启动 ══════════════╗ */
+Loader.run();
+
+})();
+</script>
+</body>
+</html>
